@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AKSHIT PARAS</title>
+<meta name="description" content="Daily fitness: guided workouts, running log, water tracker and BMI check.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ECEFEC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1513" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Akshit Paras">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* Layout: a training-floor scoreboard. Giant wordmark, three daily rings, then the guided workout as the main stage, with water, activity and BMI as side stations. */
+:root{
+  --bg:#ECEFEC; --panel:#FFFFFF; --ink:#0F1F1B; --muted:#5B6964; --line:#D3DAD6;
+  --go:#FF5A1F; --teal:#0F7B6C; --water:#2F7FD8; --track:#E1E6E3; --on-go:#FFFFFF;
+  --display:"Big Shoulders Display","Impact","Arial Narrow",sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1513; --panel:#16201D; --ink:#E8EEEA; --muted:#93A39D; --line:#26332F;
+  --go:#FF6B33; --teal:#35B8A4; --water:#5AA2F0; --track:#22302C; --on-go:#140B06; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0E1513; --panel:#16201D; --ink:#E8EEEA; --muted:#93A39D; --line:#26332F;
+  --go:#FF6B33; --teal:#35B8A4; --water:#5AA2F0; --track:#22302C; --on-go:#140B06; color-scheme:dark }
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+img{max-width:100%}
+[hidden]{display:none!important}
+section[id]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
+/* Installed app + install prompt */
+.install{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--panel);border:1.5px solid var(--go);border-radius:14px;padding:10px 14px}
+.install p{margin:0;font-weight:500}
+.offline{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--go)}
+input,button{touch-action:manipulation}
+input{font-size:16px}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 40px}
+.wrap{max-width:1060px;margin:0 auto;display:grid;gap:18px}
+h1,h2,.big{font-family:var(--display);font-weight:900;text-transform:uppercase;margin:0;line-height:.9;letter-spacing:.01em}
+h2{font-size:1.9rem;font-weight:700}
+.label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--line);background:var(--panel);border-radius:999px;padding:9px 18px;font-weight:700}
+button:hover{border-color:var(--ink)}
+button.go{background:var(--go);border-color:var(--go);color:var(--on-go)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+
+/* Header */
+header{display:grid;gap:14px}
+.mark{font-size:clamp(3.6rem,15vw,8.5rem);letter-spacing:-.01em}
+.mark span{color:var(--go)}
+.sub{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;border-top:3px solid var(--ink);padding-top:10px}
+.sub p{margin:0;font-weight:500}
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ring{background:var(--panel);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;min-width:0}
+.ring svg{width:64px;height:64px;flex:none;transform:rotate(-90deg)}
+.ring .big{font-size:2rem;font-variant-numeric:tabular-nums}
+@media (max-width:620px){.rings{grid-template-columns:minmax(0,1fr)}}
+
+/* Main grid */
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:18px;min-width:0}
+.panel{background:var(--panel);border-radius:18px;padding:20px;display:grid;gap:14px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+
+/* Workout */
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.days button{padding:7px 12px;font-size:.85rem;flex:none}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{background:var(--ink);color:var(--bg);border-radius:14px;padding:22px;display:grid;gap:10px;text-align:center}
+.stage .phase{font-size:.78rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--go)}
+.stage .phase.rest{color:var(--teal)}
+.stage .ex{font-family:var(--display);font-weight:900;font-size:clamp(2rem,6vw,3rem);text-transform:uppercase;line-height:1}
+.stage .secs{font-family:var(--display);font-weight:900;font-size:clamp(4.5rem,16vw,7rem);line-height:.9;font-variant-numeric:tabular-nums}
+.stage .meta{font-size:.9rem;opacity:.75}
+.pbar{height:6px;background:color-mix(in srgb,var(--bg) 20%,transparent);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--go);transition:width .25s linear}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.moves{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.moves li{display:flex;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.moves li.cur{color:var(--go);font-weight:700}
+.moves span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Water */
+.glasses{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.glass{aspect-ratio:3/4;max-width:100%;border:2px solid var(--water);border-radius:4px 4px 10px 10px;background:transparent;padding:0;position:relative;overflow:hidden}
+.glass::after{content:"";position:absolute;inset:auto 0 0 0;height:0;background:var(--water);transition:height .25s}
+.glass.full::after{height:80%}
+
+/* Activity chart */
+.chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:140px}
+.bar{display:grid;grid-template-rows:auto 1fr auto;height:100%;gap:4px;text-align:center;font-size:.72rem;color:var(--muted)}
+.bar .c{display:flex;align-items:flex-end;background:var(--track);border-radius:6px;overflow:hidden}
+.bar .c i{display:block;width:100%;background:var(--teal)}
+.bar.today .c i{background:var(--go)}
+.bar b{color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px}
+.row input{flex:1}
+.sample{font-size:.8rem;color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:6px 10px}
+
+/* BMI */
+.bmi-in{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bmi-in label{display:grid;gap:4px;font-size:.85rem;font-weight:500}
+.scale{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--water) 0 22%,var(--teal) 22% 46%,#E0A21B 46% 68%,var(--go) 68% 100%)}
+.scale i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .3s}
+.scale-l{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bmi-out{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bmi-out .big{font-size:3rem;font-variant-numeric:tabular-nums}
+.note{font-size:.8rem;color:var(--muted);margin:0}
+
+/* Running */
+.run-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.run-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.run-stats div{background:var(--bg);border-radius:12px;padding:10px 12px;min-width:0}
+.run-stats .big{font-size:1.9rem;font-variant-numeric:tabular-nums}
+.goal{display:grid;gap:6px}
+.goal .track{height:10px;background:var(--track);border-radius:5px;overflow:hidden}
+.goal .track i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.watch{display:grid;gap:10px;text-align:center;border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.watch .big{font-size:clamp(3.2rem,12vw,4.6rem);font-variant-numeric:tabular-nums}
+.laps{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:.88rem;max-height:140px;overflow-y:auto}
+.laps li{display:flex;justify-content:space-between;padding:4px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.runform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+@media (max-width:520px){.runform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.runform label{display:grid;gap:4px;font-size:.85rem;font-weight:500;min-width:0}
+.pace-live{font-weight:700;color:var(--go)}
+.runs{list-style:none;margin:0;padding:0;display:grid}
+.runs li{display:grid;grid-template-columns:5.5rem 1fr auto auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.runs li .km{font-family:var(--display);font-weight:900;font-size:1.4rem}
+.runs li .pc{color:var(--muted);font-size:.85rem}
+.runs li button{padding:4px 10px;font-size:.78rem}
+.runs li .km{white-space:nowrap}
+@media (max-width:520px){
+  .runform .pace-live,.runform button{grid-column:1/-1!important}
+  .runs li{grid-template-columns:auto 1fr auto;grid-template-areas:"km km del" "date pace del";row-gap:2px}
+  .runs li>:nth-child(1){grid-area:date}.runs li>:nth-child(2){grid-area:km}.runs li>:nth-child(3){grid-area:pace}.runs li>:nth-child(4){grid-area:del}
+}
+.runs li.pb .km::after{content:" PB";font-size:.8rem;color:var(--go)}
+footer{font-size:.8rem;color:var(--muted);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1 class="mark">Akshit <span>Paras</span></h1>
+    <div class="sub">
+      <p id="today-line">Today</p>
+      <p class="label"><span class="offline" id="offline" hidden>Offline · </span>Train · Hydrate · Move</p>
+    </div>
+    <div class="rings">
+      <div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="8"/><circle id="r-work" cx="32" cy="32" r="26" fill="none" stroke="var(--go)" stroke-width="8" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/></svg>
+        <div><div class="big" id="v-work">0/30</div><div class="label">Active min</div></div></div>
+      <div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="8"/><circle id="r-water" cx="32" cy="32" r="26" fill="none" stroke="var(--water)" stroke-width="8" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/></svg>
+        <div><div class="big" id="v-water">0/8</div><div class="label">Glasses of water</div></div></div>
+      <div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="8"/><circle id="r-streak" cx="32" cy="32" r="26" fill="none" stroke="var(--teal)" stroke-width="8" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4"/></svg>
+        <div><div class="big" id="v-streak">0</div><div class="label">Day streak</div></div></div>
+    </div>
+  </header>
+
+  <div class="install" id="install-bar" hidden>
+    <p>Install AKSHIT PARAS on your phone for one-tap access and offline use.</p>
+    <div class="controls"><button class="go" id="install-btn">Install app</button><button id="install-later">Not now</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" id="workout" aria-labelledby="w-h">
+        <div class="head"><h2 id="w-h">Today's workout</h2><span class="label" id="w-sum"></span></div>
+        <div class="days" id="days" role="group" aria-label="Pick a workout"></div>
+        <div class="stage" aria-live="polite">
+          <div class="phase" id="phase">Ready</div>
+          <div class="ex" id="ex">Push day</div>
+          <div class="secs" id="secs">0:40</div>
+          <div class="meta" id="meta">Round 1 of 3</div>
+          <div class="pbar"><i id="pbar"></i></div>
+        </div>
+        <div class="controls">
+          <button class="go" id="start">Start workout</button>
+          <button id="skip">Skip</button>
+          <button id="reset">Reset</button>
+        </div>
+        <ul class="moves" id="moves"></ul>
+      </section>
+
+      <section class="panel" id="run" aria-labelledby="run-h">
+        <div class="head"><h2 id="run-h">Running</h2><span class="label">Pace in min/km</span></div>
+        <div class="run-stats">
+          <div><div class="big" id="rs-km">0</div><div class="label">km this week</div></div>
+          <div><div class="big" id="rs-n">0</div><div class="label">Runs this week</div></div>
+          <div><div class="big" id="rs-best">–</div><div class="label">Best pace</div></div>
+          <div><div class="big" id="rs-long">–</div><div class="label">Longest run</div></div>
+        </div>
+        <div class="goal">
+          <div class="head"><span class="label">Weekly goal</span><span class="label"><label for="goal-km">Target km</label> <input id="goal-km" type="number" min="1" max="200" value="15" style="width:5rem;padding:4px 8px"></span></div>
+          <div class="track"><i id="goal-bar"></i></div>
+        </div>
+
+        <div class="watch">
+          <span class="label">Run stopwatch</span>
+          <div class="big" id="sw">00:00</div>
+          <div class="controls">
+            <button class="go" id="sw-start">Start run</button>
+            <button id="sw-lap">Lap</button>
+            <button id="sw-finish">Finish</button>
+          </div>
+          <ol class="laps" id="laps"></ol>
+        </div>
+
+        <form class="runform" id="runform" novalidate>
+          <label for="r-km">Distance (km)<input id="r-km" type="number" step="0.01" min="0.1" max="100" placeholder="5"></label>
+          <label for="r-time">Time (mm:ss)<input id="r-time" type="text" inputmode="numeric" placeholder="30:00"></label>
+          <label for="r-date">Date<input id="r-date" type="date"></label>
+          <span class="pace-live" id="pace-live" style="grid-column:1/-2">Enter distance and time to see your pace</span>
+          <button class="go" type="submit">Save run</button>
+        </form>
+
+        <div class="head"><span class="label">Recent runs</span></div>
+        <ul class="runs" id="runs"></ul>
+        <div class="sample" id="run-sample">Sample runs shown. Your first saved run replaces them.</div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-labelledby="h2o-h">
+        <div class="head"><h2 id="h2o-h">Water</h2><span class="label" id="ml">0 ml of 2,000</span></div>
+        <div class="glasses" id="glasses"></div>
+        <p class="note">Tap a glass when you drink 250 ml.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="a-h">
+        <div class="head"><h2 id="a-h">Activity</h2><span class="label" id="wk-total"></span></div>
+        <div class="chart" id="chart" role="img" aria-label="Active minutes over the last seven days"></div>
+        <div class="row">
+          <label for="add-min" class="label" hidden>Minutes</label>
+          <input id="add-min" type="number" min="1" max="300" placeholder="Minutes of walk, run, sport">
+          <button class="go" id="add-btn">Log</button>
+        </div>
+        <div class="sample" id="sample-note">Sample week shown. Your first log replaces it.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="b-h">
+        <div class="head"><h2 id="b-h">BMI check</h2></div>
+        <div class="bmi-in">
+          <label for="ht">Height (cm)<input id="ht" type="number" min="100" max="230" value="172"></label>
+          <label for="wt">Weight (kg)<input id="wt" type="number" min="25" max="250" value="68"></label>
+        </div>
+        <div class="bmi-out"><span class="big" id="bmi">23.0</span><span id="bmi-cat" style="font-weight:700"></span></div>
+        <div><div class="scale"><i id="bmi-pin"></i></div><div class="scale-l"><span>15</span><span>18.5</span><span>23</span><span>25</span><span>35</span></div></div>
+        <p class="note">Ranges follow Indian guidelines for Asian adults: 23 to 24.9 is overweight, 25 and above is obese. BMI is a rough guide and doesn't measure muscle.</p>
+      </section>
+    </div>
+  </div>
+  <footer>AKSHIT PARAS · Progress is saved in this browser only.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const KEY = "akshit-paras-v1";
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ S = {}; }
+  S = Object.assign({water:{}, mins:{}, done:{}, sample:true, ht:172, wt:68}, S);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+  const dk = d => { const x=new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,10); };
+  const T = () => dk(new Date());
+  const toast = m => { const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); };
+  const C = 163.4, setRing = (id,f) => $(id).setAttribute("stroke-dashoffset",(C*(1-Math.min(1,f))).toFixed(1));
+
+  $("today-line").textContent = new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+
+  /* ---------- Workouts (bodyweight, no equipment) ---------- */
+  const W = [
+    {d:"Sun",n:"Recovery",work:30,rest:10,rounds:2,m:["Cat-cow stretch","Child's pose","Hip flexor stretch","Hamstring stretch","Cobra stretch"]},
+    {d:"Mon",n:"Push",work:40,rest:20,rounds:3,m:["Push-ups","Pike push-ups","Chair dips","Plank shoulder taps"]},
+    {d:"Tue",n:"Legs",work:40,rest:20,rounds:3,m:["Squats","Reverse lunges","Glute bridges","Wall sit"]},
+    {d:"Wed",n:"Core",work:40,rest:20,rounds:3,m:["Plank","Bicycle crunches","Leg raises","Mountain climbers"]},
+    {d:"Thu",n:"Cardio",work:40,rest:20,rounds:3,m:["Jumping jacks","High knees","Burpees","Skater jumps"]},
+    {d:"Fri",n:"Back & arms",work:40,rest:20,rounds:3,m:["Superman hold","Reverse snow angels","Diamond push-ups","Side plank"]},
+    {d:"Sat",n:"Full body",work:45,rest:15,rounds:3,m:["Burpees","Jump squats","Push-ups","Mountain climbers","Lunges"]}
+  ];
+  let wi = new Date().getDay();
+  let steps = [], si = 0, left = 0, timer = null;
+  const mmss = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+  function build(){
+    const w = W[wi]; steps = [];
+    for (let r=1;r<=w.rounds;r++) w.m.forEach((m,i)=>{
+      steps.push({t:"work",name:m,secs:w.work,r,i});
+      const last = r===w.rounds && i===w.m.length-1;
+      if (!last) steps.push({t:"rest",name:"Rest",secs:w.rest,r,i,next:w.m[(i+1)%w.m.length]});
+    });
+    si = 0; left = steps[0].secs;
+  }
+  function totalMin(){ const w=W[wi]; return Math.round(((w.work+w.rest)*w.m.length*w.rounds - w.rest)/60); }
+  function renderDays(){
+    $("days").innerHTML="";
+    W.forEach((w,i)=>{ const b=document.createElement("button"); b.textContent=w.d+" · "+w.n; b.setAttribute("aria-pressed",i===wi);
+      b.addEventListener("click",()=>{ stop(); wi=i; build(); renderDays(); draw(true); }); $("days").appendChild(b); });
+    const w=W[wi]; $("w-sum").textContent = w.m.length+" moves · "+w.rounds+" rounds · about "+totalMin()+" min";
+    $("moves").innerHTML="";
+    w.m.forEach((m,i)=>{ const li=document.createElement("li"); li.dataset.i=i; li.innerHTML="<span></span><span>"+w.work+"s on / "+w.rest+"s off</span>"; li.firstChild.textContent=m; $("moves").appendChild(li); });
+  }
+  function draw(idle){
+    const s = steps[si], w = W[wi];
+    if (idle){ $("phase").textContent = S.done[T()]===wi ? "Done today" : "Ready"; $("phase").className="phase"; $("ex").textContent = w.n+" day"; $("secs").textContent = totalMin()+" min"; $("meta").textContent = "First up: "+w.m[0]; $("pbar").style.width="0%"; }
+    else {
+      $("phase").textContent = s.t==="work" ? "Go" : "Rest"; $("phase").className = "phase"+(s.t==="rest"?" rest":"");
+      $("ex").textContent = s.name; $("secs").textContent = mmss(left);
+      $("meta").textContent = "Round "+s.r+" of "+w.rounds + (s.t==="rest" ? " · Next: "+s.next : "");
+      $("pbar").style.width = (si/steps.length*100)+"%";
+    }
+    document.querySelectorAll("#moves li").forEach(li=>li.classList.toggle("cur", !idle && +li.dataset.i===s.i && s.t==="work"));
+  }
+  function beep(){ try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(); const g=a.createGain(); o.frequency.value=880; g.gain.value=.08; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime+.15);}catch(e){} }
+  function next(){
+    si++;
+    if (si >= steps.length){ finish(); return; }
+    left = steps[si].secs; beep(); draw(false);
+  }
+  function finish(){
+    stop(); S.done[T()] = wi; addMinutes(totalMin()); save();
+    $("phase").textContent="Workout complete"; $("phase").className="phase"; $("ex").textContent="Great work"; $("secs").textContent=totalMin()+" min"; $("meta").textContent="Logged to today's activity"; $("pbar").style.width="100%";
+    $("start").textContent="Start workout"; toast(W[wi].n+" day done. "+totalMin()+" minutes logged.");
+    build();
+  }
+  function stop(){ clearInterval(timer); timer=null; }
+  $("start").addEventListener("click",()=>{
+    if (timer){ stop(); $("start").textContent="Resume"; $("phase").textContent="Paused"; return; }
+    $("start").textContent="Pause"; draw(false);
+    timer = setInterval(()=>{ left--; if (left<=0) next(); else { $("secs").textContent=mmss(left); if(left<=3) beep(); } },1000);
+  });
+  $("skip").addEventListener("click",()=>{ if(!timer && si===0 && left===steps[0].secs) return; next(); });
+  $("reset").addEventListener("click",()=>{ stop(); build(); $("start").textContent="Start workout"; draw(true); });
+
+  /* ---------- Water ---------- */
+  function renderWater(){
+    const n = S.water[T()]||0; $("glasses").innerHTML="";
+    for(let i=0;i<8;i++){ const b=document.createElement("button"); b.className="glass"+(i<n?" full":""); b.setAttribute("aria-label","Glass "+(i+1)+(i<n?", drunk":""));
+      b.addEventListener("click",()=>{ S.water[T()] = (i<n) ? i : i+1; save(); renderWater(); if (S.water[T()]===8) toast("2 litres done. Nicely hydrated."); });
+      $("glasses").appendChild(b); }
+    $("ml").textContent = (n*250).toLocaleString("en-IN")+" ml of 2,000";
+    $("v-water").textContent = n+"/8"; setRing("r-water", n/8);
+  }
+
+  /* ---------- Activity ---------- */
+  const SAMPLE=[35,50,0,45,30,60,20];
+  function days7(){ const o=[]; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); o.push(d);} return o; }
+  function addMinutes(m){ if(m<=0) return; if(S.sample){ S.sample=false; S.mins={}; } S.mins[T()]=(S.mins[T()]||0)+m; save(); renderAct(); }
+  function renderAct(){
+    const ds=days7(), v=ds.map((d,i)=> S.sample?SAMPLE[i]:(S.mins[dk(d)]||0)), max=Math.max(60,...v);
+    $("chart").innerHTML="";
+    ds.forEach((d,i)=>{ const el=document.createElement("div"); el.className="bar"+(i===6?" today":"");
+      el.innerHTML="<b>"+(v[i]||"–")+"</b><div class='c'><i style='height:"+(v[i]/max*100)+"%'></i></div><span>"+d.toLocaleDateString("en-IN",{weekday:"short"})+"</span>"; $("chart").appendChild(el); });
+    $("wk-total").textContent = v.reduce((a,b)=>a+b,0)+" min this week";
+    $("v-work").textContent = v[6]+"/30"; setRing("r-work", v[6]/30);
+    let st=0;
+    if (S.sample) st=2; else { const d=new Date(); if(!S.mins[dk(d)]) d.setDate(d.getDate()-1); while(S.mins[dk(d)]){ st++; d.setDate(d.getDate()-1);} }
+    $("v-streak").textContent=st; setRing("r-streak", st/7);
+    $("sample-note").hidden = !S.sample;
+  }
+  $("add-btn").addEventListener("click",()=>{ const m=Math.round(+$("add-min").value); if(!(m>0&&m<=300)){ toast("Enter minutes between 1 and 300."); return; } addMinutes(m); $("add-min").value=""; toast(m+" minutes logged."); });
+  $("add-min").addEventListener("keydown",e=>{ if(e.key==="Enter") $("add-btn").click(); });
+
+  /* ---------- BMI ---------- */
+  $("ht").value=S.ht; $("wt").value=S.wt;
+  function bmi(){
+    const h=+$("ht").value, w=+$("wt").value;
+    if(!(h>=100&&h<=230&&w>=25&&w<=250)){ $("bmi").textContent="–"; $("bmi-cat").textContent="Enter height 100–230 cm and weight 25–250 kg"; return; }
+    S.ht=h; S.wt=w; save();
+    const b=w/((h/100)**2); $("bmi").textContent=b.toFixed(1);
+    const [cat,col] = b<18.5?["Underweight","var(--water)"]:b<23?["Healthy range","var(--teal)"]:b<25?["Overweight","#E0A21B"]:["Obese","var(--go)"];
+    $("bmi-cat").textContent=cat; $("bmi-cat").style.color=col;
+    const pts=[[15,0],[18.5,22],[23,46],[25,68],[35,100]]; let p=0;
+    for(let i=0;i<pts.length-1;i++){ const [a,pa]=pts[i],[c,pc]=pts[i+1]; if(b<=c||i===pts.length-2){ p=pa+(Math.min(Math.max(b,a),c)-a)/(c-a)*(pc-pa); break; } }
+    if(b<15) p=0; $("bmi-pin").style.left=p+"%";
+  }
+  $("ht").addEventListener("input",bmi); $("wt").addEventListener("input",bmi);
+
+  /* ---------- Running ---------- */
+  if (!S.runs){ S.runs = []; S.runSample = true; }
+  if (S.goalKm) $("goal-km").value = S.goalKm;
+  const daysAgo = n => { const d=new Date(); d.setDate(d.getDate()-n); return dk(d); };
+  const SAMPLE_RUNS = [{date:daysAgo(1),km:5,sec:1860},{date:daysAgo(3),km:3.2,sec:1150},{date:daysAgo(5),km:7,sec:2730}];
+  const fmtT = s => { s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h? h+":"+String(m).padStart(2,"0") : String(m).padStart(2,"0"))+":"+String(x).padStart(2,"0"); };
+  const fmtPace = (sec,km) => { const p=sec/km; return Math.floor(p/60)+":"+String(Math.round(p%60)).padStart(2,"0"); };
+  const parseT = str => { const p=String(str).trim().split(":").map(Number); if(!p.length||p.some(n=>isNaN(n)||n<0)) return 0; if(p.length===1) return p[0]*60; if(p.length===2) return p[0]*60+p[1]; if(p.length===3) return p[0]*3600+p[1]*60+p[2]; return 0; };
+  const runList = () => S.runSample ? SAMPLE_RUNS : S.runs;
+  function renderRuns(){
+    const list = runList().slice().sort((a,b)=>b.date.localeCompare(a.date));
+    const weekStart = daysAgo(6);
+    const wk = list.filter(r=>r.date>=weekStart);
+    const km = wk.reduce((a,r)=>a+r.km,0);
+    $("rs-km").textContent = km ? km.toFixed(1) : "0";
+    $("rs-n").textContent = wk.length;
+    const eligible = list.filter(r=>r.km>=1);
+    const best = eligible.length ? eligible.reduce((a,r)=> r.sec/r.km < a.sec/a.km ? r : a) : null;
+    $("rs-best").textContent = best ? fmtPace(best.sec,best.km) : "–";
+    const lng = list.length ? Math.max(...list.map(r=>r.km)) : 0;
+    $("rs-long").textContent = lng ? lng.toFixed(1) : "–";
+    const goal = Math.max(1, +$("goal-km").value || 15);
+    $("goal-bar").style.width = Math.min(100, km/goal*100) + "%";
+    $("runs").innerHTML = "";
+    if (!list.length){ $("runs").innerHTML = "<li style='grid-template-columns:1fr;color:var(--muted)'>No runs yet. Use the stopwatch or type in your first run above.</li>"; }
+    list.slice(0,6).forEach(r=>{
+      const li = document.createElement("li"); if (best && r===best) li.className="pb";
+      const d = new Date(r.date+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+      li.innerHTML = "<span class='pc'></span><span class='km'></span><span class='pc'></span><button type='button'>Delete</button>";
+      const sp = li.querySelectorAll("span"); sp[0].textContent=d; sp[1].textContent=r.km.toFixed(2)+" km"; sp[2].textContent=fmtT(r.sec)+" · "+fmtPace(r.sec,r.km)+"/km";
+      const del = li.querySelector("button");
+      if (S.runSample) del.hidden = true;
+      del.addEventListener("click",()=>{
+        if (del.dataset.armed){ S.runs = S.runs.filter(x=>x!==r); save(); renderRuns(); toast("Run deleted."); }
+        else { del.dataset.armed="1"; del.textContent="Confirm"; setTimeout(()=>{ if(del.isConnected){ delete del.dataset.armed; del.textContent="Delete"; } },3000); }
+      });
+      $("runs").appendChild(li);
+    });
+    $("run-sample").hidden = !S.runSample;
+  }
+  $("goal-km").addEventListener("input",()=>{ S.goalKm = +$("goal-km").value; save(); renderRuns(); });
+
+  // Stopwatch
+  let swStart=0, swAcc=0, swInt=null, laps=[];
+  const swNow = () => swAcc + (swInt ? Date.now()-swStart : 0);
+  const swDraw = () => { $("sw").textContent = fmtT(swNow()/1000); };
+  $("sw-start").addEventListener("click",()=>{
+    if (swInt){ swAcc += Date.now()-swStart; clearInterval(swInt); swInt=null; $("sw-start").textContent="Resume"; swDraw(); return; }
+    swStart = Date.now(); swInt = setInterval(swDraw, 250); $("sw-start").textContent="Pause";
+    try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(()=>{}); } catch(e){}
+  });
+  $("sw-lap").addEventListener("click",()=>{
+    const t = swNow(); if (!t) return;
+    const prev = laps.length ? laps[laps.length-1] : 0; laps.push(t);
+    const li = document.createElement("li"); li.innerHTML = "<span></span><span></span>";
+    li.children[0].textContent = "Lap "+laps.length; li.children[1].textContent = fmtT((t-prev)/1000)+"  (total "+fmtT(t/1000)+")";
+    $("laps").prepend(li);
+  });
+  $("sw-finish").addEventListener("click",()=>{
+    const t = swNow(); if (t < 1000){ toast("Start the stopwatch first."); return; }
+    if (swInt){ clearInterval(swInt); swInt=null; }
+    $("r-time").value = fmtT(t/1000); $("r-date").value = T();
+    swAcc=0; laps=[]; $("laps").innerHTML=""; $("sw-start").textContent="Start run"; swDraw();
+    livePace(); $("r-km").focus(); toast("Time filled in. Add the distance and save.");
+  });
+
+  // Log form
+  $("r-date").value = T();
+  function livePace(){
+    const km=+$("r-km").value, sec=parseT($("r-time").value);
+    $("pace-live").textContent = (km>0 && sec>0) ? "Pace "+fmtPace(sec,km)+" /km · "+(km/(sec/3600)).toFixed(1)+" km/h" : "Enter distance and time to see your pace";
+  }
+  $("r-km").addEventListener("input",livePace); $("r-time").addEventListener("input",livePace);
+  $("runform").addEventListener("submit",e=>{
+    e.preventDefault();
+    const km=+$("r-km").value, sec=parseT($("r-time").value), date=$("r-date").value || T();
+    if (!(km>0 && km<=100)){ toast("Enter a distance between 0.1 and 100 km."); return; }
+    if (!(sec>=60)){ toast("Enter time as mm:ss, for example 28:45."); return; }
+    if (S.runSample){ S.runSample=false; S.runs=[]; }
+    const prevBest = S.runs.filter(r=>r.km>=1).reduce((a,r)=>Math.min(a,r.sec/r.km), Infinity);
+    S.runs.push({date,km:Math.round(km*100)/100,sec});
+    if (date===T()) addMinutes(Math.round(sec/60)); else { if(S.sample){ S.sample=false; S.mins={}; } S.mins[date]=(S.mins[date]||0)+Math.round(sec/60); save(); renderAct(); }
+    save(); renderRuns();
+    $("r-km").value=""; $("r-time").value=""; livePace();
+    toast(km>=1 && sec/km < prevBest && prevBest!==Infinity ? "New best pace! "+fmtPace(sec,km)+"/km" : km.toFixed(2)+" km saved.");
+  });
+
+  build(); renderDays(); draw(true); renderWater(); renderAct(); bmi(); renderRuns();
+})();
+</script>
+
+<script>
+/* ---------- PWA: service worker, install prompt, offline badge ---------- */
+(function(){
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(err){ console.warn("Service worker failed:", err); });
+    });
+  }
+  var deferred = null, bar = document.getElementById("install-bar");
+  var dismissed = false; try { dismissed = localStorage.getItem("ap-install-dismissed") === "1"; } catch(e){}
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault(); deferred = e;
+    if (!standalone && !dismissed) bar.hidden = false;
+  });
+  document.getElementById("install-btn").addEventListener("click", function(){
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.finally(function(){ deferred = null; bar.hidden = true; });
+  });
+  document.getElementById("install-later").addEventListener("click", function(){
+    bar.hidden = true; try { localStorage.setItem("ap-install-dismissed","1"); } catch(e){}
+  });
+  window.addEventListener("appinstalled", function(){ bar.hidden = true; });
+  var off = document.getElementById("offline");
+  function net(){ off.hidden = navigator.onLine; }
+  window.addEventListener("online", net); window.addEventListener("offline", net); net();
+  /* Ask the browser not to clear saved progress when storage runs low */
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+})();
+</script>
+</body>
+</html>
